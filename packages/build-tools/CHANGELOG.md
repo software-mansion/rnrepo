@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Log distinction between denied and unavailable in Android (#436)
 
 ### Fixed
+- Build `@react-native-async-storage/async-storage` from sources on Android when `gradle.properties` sets one of its build flags (`AsyncStorage_useNextStorage`, `AsyncStorage_db_size_in_MB`, `AsyncStorage_dedicatedExecutor`) to a value other than the prebuilt's, instead of silently ignoring it
+- Same for `react-native-keyboard-controller` when `gradle.properties` sets `edgeToEdgeEnabled=true`: its prebuilt was built without it and applies status bar changes an edge-to-edge app must skip
 - Write the prebuilt codegen cmake path into autolinking.json with forward slashes, so Android builds on Windows no longer fail with `Invalid character escape` in `Android-autolinking.cmake` (#444)
 - Add `pickFirsts` for a provider's native library also when the provider is built from sources while a prebuilt consumer AAR bundles it (#460)
 - Make the `ExpoModulesCore` target depend on `RNWorklets` whenever the prebuilt worklets module map is injected into it, so a clean iOS build can no longer compile ExpoModulesCore before the worklets xcframework is copied (`module map file ... not found`) (#458)
