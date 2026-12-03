@@ -125,6 +125,18 @@ class PrebuildsPlugin : Plugin<Project> {
             "react-native-firebase_app" to listOf("react-native-firebase_.*"),
         )
 
+    // Gradle properties a library reads at build time, with the value its prebuilt was built with.
+    // Use gradle package name format.
+    private val PACKAGES_BUILD_PROPERTIES: Map<String, Map<String, String>> =
+        mapOf(
+            "react-native-async-storage_async-storage" to
+                mapOf(
+                    "AsyncStorage_useNextStorage" to "false",
+                    "AsyncStorage_db_size_in_MB" to "6",
+                    "AsyncStorage_dedicatedExecutor" to "false",
+                ),
+        )
+
     override fun apply(project: Project) {
         val extension = project.extensions.create("rnrepo", PackagesManager::class.java)
         REACT_NATIVE_ROOT_DIR = getReactNativeRoot(project)
@@ -1095,6 +1107,21 @@ class PrebuildsPlugin : Plugin<Project> {
         }
     }
 
+    private fun changedBuildPropertiesReason(
+        packageItem: PackageItem,
+        project: Project,
+    ): String? {
+        val changedProperties =
+            PACKAGES_BUILD_PROPERTIES[packageItem.name]
+                .orEmpty()
+                .mapNotNull { (propertyName, prebuiltValue) ->
+                    val value = project.findProperty(propertyName)?.toString()
+                    if (value == null || value == prebuiltValue) null else "$propertyName=$value"
+                }
+        if (changedProperties.isEmpty()) return null
+        return "${changedProperties.joinToString()} differs from the prebuilt's build"
+    }
+
     /**
      * Runs the package-specific compatibility check.
      *
@@ -1109,6 +1136,7 @@ class PrebuildsPlugin : Plugin<Project> {
         supportedPackages: Set<PackageItem>,
         project: Project,
     ): String? {
+        changedBuildPropertiesReason(packageItem, project)?.let { return it }
         when (packageItem.name) {
             "react-native-gesture-handler" -> {
                 val isReanimatedPresent = extension.projectPackages.any { it.name == "react-native-reanimated" }
