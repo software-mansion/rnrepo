@@ -135,6 +135,7 @@ class PrebuildsPlugin : Plugin<Project> {
                     "AsyncStorage_db_size_in_MB" to "6",
                     "AsyncStorage_dedicatedExecutor" to "false",
                 ),
+            "react-native-keyboard-controller" to mapOf("edgeToEdgeEnabled" to "false"),
         )
 
     override fun apply(project: Project) {

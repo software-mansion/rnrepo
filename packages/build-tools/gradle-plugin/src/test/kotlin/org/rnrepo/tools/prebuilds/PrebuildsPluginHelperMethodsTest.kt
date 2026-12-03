@@ -477,16 +477,18 @@ class PrebuildsPluginHelperMethodsTest {
         assertThat(appCheckMatchesAppCheckModule).isTrue()
     }
 
-    private fun asyncStorageCheckFailureReason(properties: Map<String, String>): String? {
-        val asyncStoragePackage =
-            PackageItem("react-native-async-storage_async-storage", "2.2.0", "@react-native-async-storage/async-storage")
+    private fun buildPropertiesCheckFailureReason(
+        properties: Map<String, String>,
+        packageItem: PackageItem =
+            PackageItem("react-native-async-storage_async-storage", "2.2.0", "@react-native-async-storage/async-storage"),
+    ): String? {
         val project = mockk<Project>()
         every { project.findProperty(any()) } answers { properties[firstArg()] }
         return invokePrivateMethod<String?>(
             plugin,
             "specificCheckFailureReason",
             arrayOf(PackageItem::class.java, PackagesManager::class.java, Set::class.java, Project::class.java),
-            asyncStoragePackage,
+            packageItem,
             PackagesManager(),
             mutableSetOf<PackageItem>(),
             project,
@@ -495,21 +497,31 @@ class PrebuildsPluginHelperMethodsTest {
 
     @Test
     fun `specificCheckFailureReason should fall back when a build property differs from the prebuilt's`() {
-        val result = asyncStorageCheckFailureReason(mapOf("AsyncStorage_useNextStorage" to "true"))
+        val result = buildPropertiesCheckFailureReason(mapOf("AsyncStorage_useNextStorage" to "true"))
 
         assertThat(result).isEqualTo("AsyncStorage_useNextStorage=true differs from the prebuilt's build")
     }
 
     @Test
+    fun `specificCheckFailureReason should fall back when edgeToEdgeEnabled is set for keyboard-controller`() {
+        val keyboardController =
+            PackageItem("react-native-keyboard-controller", "1.22.8", "react-native-keyboard-controller")
+
+        val result = buildPropertiesCheckFailureReason(mapOf("edgeToEdgeEnabled" to "true"), keyboardController)
+
+        assertThat(result).isEqualTo("edgeToEdgeEnabled=true differs from the prebuilt's build")
+    }
+
+    @Test
     fun `specificCheckFailureReason should keep the prebuilt when build properties match it`() {
-        val result = asyncStorageCheckFailureReason(mapOf("AsyncStorage_db_size_in_MB" to "6"))
+        val result = buildPropertiesCheckFailureReason(mapOf("AsyncStorage_db_size_in_MB" to "6"))
 
         assertThat(result).isNull()
     }
 
     @Test
     fun `specificCheckFailureReason should keep the prebuilt when no build property is set`() {
-        val result = asyncStorageCheckFailureReason(emptyMap())
+        val result = buildPropertiesCheckFailureReason(emptyMap())
 
         assertThat(result).isNull()
     }
